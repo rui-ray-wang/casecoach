@@ -9,6 +9,7 @@
     "process-case": "node scripts/process-case.js"
   },
   "dependencies": {
+    "@upstash/redis": "^1.37.0",
     "next": "^16.2.0",
     "openai": "^4.77.3",
     "pdf-parse": "^1.1.1",

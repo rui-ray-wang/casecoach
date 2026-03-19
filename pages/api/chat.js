@@ -1,14 +1,11 @@
 /**
  * api/chat.js
  *
- * GET  /api/chat?sessionId=xxx
- *   → load session state for the chat page
+ * GET  /api/chat?sessionId=xxx         → load session state for the chat page
+ * POST /api/chat { action: 'start' }   → create session, get AI case intro
+ * POST /api/chat { action: 'message' } → send user message, get AI reply
  *
- * POST /api/chat { action: 'start', userName, caseId }
- *   → create session, return AI's case introduction message
- *
- * POST /api/chat { action: 'message', sessionId, content }
- *   → send user message, get AI reply, advance phase when ready
+ * NOTE: All session functions are now async (backed by Redis).
  */
 
 import OpenAI from 'openai'
@@ -26,14 +23,13 @@ export default async function handler(req, res) {
   // ── GET: load session for the chat page ──
   if (req.method === 'GET') {
     const { sessionId } = req.query
-    const session = getSession(sessionId)
+    const session = await getSession(sessionId)
     if (!session) return res.status(404).json({ error: 'Session not found' })
 
     return res.status(200).json({
       messages: session.messages,
       turnCount: session.turnCount,
       userName: session.userName,
-      // Send safe case info to the UI (NO teaching note)
       caseTitle: session.caseData?.title || '',
       decisionMoment: session.caseData?.decision_moment || '',
       optionA: session.caseData?.option_A || '',
@@ -58,7 +54,6 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'caseId is required' })
       }
 
-      // Load the full case data (includes teaching note — stays on server)
       const { loadCase } = require('../../lib/caseLoader')
       const caseData = loadCase(caseId)
       if (!caseData) {
@@ -66,9 +61,8 @@ export default async function handler(req, res) {
       }
 
       const sessionId = uuidv4()
-      createSession(sessionId, userName, caseId, caseData)
+      await createSession(sessionId, userName, caseId, caseData)
 
-      // AI introduces the case — no debate yet, just context
       const introPrompt = `You are an MBA case discussion facilitator.
 
 Introduce the following case to the student named ${userName}.
@@ -94,7 +88,7 @@ Instructions:
       })
 
       const aiReply = response.choices[0].message.content
-      addMessage(sessionId, 'assistant', aiReply)
+      await addMessage(sessionId, 'assistant', aiReply)
 
       return res.status(200).json({ sessionId })
     }
@@ -107,32 +101,33 @@ Instructions:
         return res.status(400).json({ error: 'sessionId and content are required' })
       }
 
-      const session = getSession(sessionId)
+      const session = await getSession(sessionId)
       if (!session) return res.status(404).json({ error: 'Session not found' })
 
       // Record the user's message
-      addMessage(sessionId, 'user', content)
+      await addMessage(sessionId, 'user', content)
 
-      // Determine which system prompt to use based on current phase
+      // Re-fetch after mutation to get updated turnCount
+      const sessionAfterAdd = await getSession(sessionId)
+
+      // Determine phase and build the right system prompt
       let systemPrompt
-      if (session.phase === 'coach') {
+      if (sessionAfterAdd.phase === 'coach') {
         systemPrompt = buildCoachPrompt(session.caseData, session.userChoice)
       } else {
-        // Still in debate phase
         systemPrompt = buildDebatePrompt(session.caseData, session.userChoice)
 
-        // Check if it's time to switch to coach mode
-        const updatedSession = getSession(sessionId)
-        if (updatedSession.turnCount >= TURNS_BEFORE_COACH) {
-          setCoachPhase(sessionId)
+        // Switch to coach if we've hit the turn limit
+        if (sessionAfterAdd.turnCount >= TURNS_BEFORE_COACH) {
+          await setCoachPhase(sessionId)
           systemPrompt = buildCoachPrompt(session.caseData, session.userChoice)
         }
       }
 
-      // Build the full conversation for the AI
+      // Build full conversation history for the AI
       const conversationHistory = [
         { role: 'system', content: systemPrompt },
-        ...getSession(sessionId).messages,
+        ...sessionAfterAdd.messages,
       ]
 
       const aiResponse = await openai.chat.completions.create({
@@ -143,15 +138,14 @@ Instructions:
       })
 
       const aiReply = aiResponse.choices[0].message.content
-      addMessage(sessionId, 'assistant', aiReply)
+      await addMessage(sessionId, 'assistant', aiReply)
 
-      const finalSession = getSession(sessionId)
+      const finalSession = await getSession(sessionId)
 
       return res.status(200).json({
         reply: aiReply,
         turnCount: finalSession.turnCount,
         phase: finalSession.phase,
-        // Tell the UI to show the feedback button once in coach phase
         readyForFeedback: finalSession.phase === 'coach' && finalSession.turnCount >= TURNS_BEFORE_COACH + 1,
       })
     }

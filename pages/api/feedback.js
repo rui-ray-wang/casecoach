@@ -35,7 +35,7 @@ export default async function handler(req, res) {
   const { sessionId } = req.body
   if (!sessionId) return res.status(400).json({ error: 'sessionId is required' })
 
-  const session = getSession(sessionId)
+  const session = await getSession(sessionId)
   if (!session) return res.status(404).json({ error: 'Session not found' })
 
   const { caseData, userChoice, userName } = session
@@ -143,7 +143,7 @@ Scoring guide:
     })
 
     const feedback = JSON.parse(response.choices[0].message.content)
-    completeSession(sessionId)
+    await completeSession(sessionId)
 
     return res.status(200).json({ feedback })
   } catch (err) {

@@ -31,13 +31,13 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'sessionId and choice (A or B) are required' })
       }
 
-      const session = getSession(sessionId)
+      const session = await getSession(sessionId)
       if (!session) {
         return res.status(404).json({ error: 'Session not found' })
       }
 
       // Save the choice and advance phase to 'debate'
-      setUserChoice(sessionId, choice)
+      await setUserChoice(sessionId, choice)
 
       // Build the adversarial system prompt using the case data + chosen side
       const systemPrompt = buildDebatePrompt(session.caseData, choice)
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
       })
 
       const aiReply = response.choices[0].message.content
-      addMessage(sessionId, 'assistant', aiReply)
+      await addMessage(sessionId, 'assistant', aiReply)
 
       return res.status(200).json({ reply: aiReply })
     }
