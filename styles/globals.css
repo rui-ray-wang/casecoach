@@ -1,0 +1,24 @@
+/* === GLOBAL RESET & BASE STYLES === */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f7f7f5;
+  color: #1a1a1a;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Utility: center content on page */
+.page-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}

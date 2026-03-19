@@ -1,0 +1,30 @@
+{
+  "id": "ai-wars-in-2025",
+  "title": "AI Wars in 2025",
+  "context": "In June 2025, Google faced a significant challenge as its search engine dominance was threatened by the rise of generative AI chatbots like ChatGPT, Perplexity, and DeepSeek. The company, known for organizing the world's information, saw a decline in search queries for the first time in 20 years. Despite being a leader in AI research, Google struggled to compete with OpenAI's public success. The company had to decide whether to integrate generative AI into its search product, risking costs and competition, or risk obsolescence.",
+  "decision_moment": "Should Google rush into competing directly with OpenAI and other chatbot providers despite having no working business model for generative AI?",
+  "option_A": "Google should integrate generative AI into its search product to compete directly with OpenAI and other chatbots, leveraging its AI expertise.",
+  "option_B": "Google should wait and observe the market, refining its business model for generative AI before making significant changes to its search product.",
+  "teaching_note_summary": {
+    "A_strengths": [
+      "Leverage existing AI expertise",
+      "Stay competitive in the AI space",
+      "Potential to redefine search experience"
+    ],
+    "A_weaknesses": [
+      "High integration costs",
+      "Uncertain business model",
+      "Risk of cannibalizing existing search revenue"
+    ],
+    "B_strengths": [
+      "Avoids immediate high costs",
+      "Allows time to develop a robust business model",
+      "Reduces risk of hasty implementation"
+    ],
+    "B_weaknesses": [
+      "Risk of falling behind competitors",
+      "Potential loss of market share",
+      "Perceived as lacking innovation"
+    ]
+  }
+}

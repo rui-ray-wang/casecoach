@@ -1,0 +1,19 @@
+{
+  "name": "casecoach",
+  "version": "1.0.0",
+  "description": "AI-powered business case practice app",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "process-case": "node scripts/process-case.js"
+  },
+  "dependencies": {
+    "next": "^16.2.0",
+    "openai": "^4.77.3",
+    "pdf-parse": "^1.1.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "uuid": "^9.0.0"
+  }
+}
